@@ -1,71 +1,90 @@
-# RayLight (Minecraft 26.3 / Fabric)
+# MineRays
 
-シェーダーパックを使わず、CPUでレイを飛ばして結果を半透明の色として面に重ねるクライアントmodです。
+English | [日本語](README.ja.md)
 
-## ビルド
-必要: JDK 25、Gradle 9.6 以上
+A ray tracing mod for Minecraft 26.3 (Fabric) that **does not use shader packs**.
+It traces rays on the CPU, computes light and shadow for each pixel of the block textures, and overlays the result on the world.
 
-    gradle build
+<p align="center"><img src="src/main/resources/assets/minerays/icon.png" width="360" alt="MineRays"></p>
 
-出来上がり: `build/libs/raylight-0.1.0.jar`
-(サーバー用ではなく、`-sources` でもないjar)を Fabric API と一緒に mods フォルダへ。
+## Features
 
-## コマンド
-- /raylight toggle  ON/OFF
-- /raylight reload  設定とテクスチャの再読み込み(リソースパックを変えた後も実行)
-- /raylight stats   計算済みの面と光源の数
+- **Light and shadow**: direct light and shadows from the sun, moon and light blocks, with per-source colors
+- **Dawn and dusk**: sunlight turns orange when the sun is low
+- **Stained glass**: light passing through glass is tinted
+- **Texture-based occlusion**: nearby, light passes through transparent texture pixels
+- **Reflections**: blocks, sky and entities are mirrored on water and metals
+- **Entity shadows**: based on the meshes of the render models
+- **PBR**: supports LabPBR `_n` / `_s` maps
+- **Distance-based LOD**: face detail and ray counts scale with distance
+- **Photo mode**: renders every visible face at near quality and saves a screenshot
+- **Languages**: English and Japanese
 
-## 距離ごとの品質 (config/raylight-v2.json)
-| 距離 | 1面の分割 | 太陽レイ | 光源 | (未使用) | 反射 |
-|---|---|---|---|---|---|
-| 〜10 | 16x16 | 3 | 4 | 4 | あり |
-| 〜20 | 8x8 | 1 | 3 | 2 | あり |
-| 〜32 | 4x4 | 1 | 2 | 0 | なし |
-| 〜48 | 1 | 1 | 0 | 0 | なし |
-| 48超 | レイトレなし | | | | |
+![Scenes](src/main/resources/assets/minerays/textures/gui/bg0.png)
 
-重いときは maxQuads, threads, res を下げてください。
+## Requirements
 
-## PBR
-リソースパックの LabPBR 形式(`_n.png` の法線とAO、`_s.png` の滑らかさ・金属・発光)を読みます。
-無い場合は、金属ブロックや磨いた石などに仮の値を使います。
+| Item | Version |
+|---|---|
+| Minecraft | 26.3 |
+| Fabric Loader | 0.19.5 or later |
+| Fabric API | build for 26.3 |
+| Java | 25 |
 
-## 今の制限
-- レイを受けて色が付くのは不透明な立方体の面と水面だけ(階段・ハーフブロックは影を落とすのみ)
-- モデルの回転は一部しか考慮しないため、向きのあるブロックは映り込みやPBRがずれる場合あり
-- バニラの明るさの上に重ねる方式なので、バニラより明るくする表現は弱い
-- 映り込むのはブロックと空のみ(エンティティは映らない)
-- Iris等のシェーダーとの併用は想定外
+## Installation
 
-## 0.2.0 高速化
-- 複数スレッドで計算。変化した面だけ再計算。影は境目だけ細かく調べる。
-- AOのレイは廃止(バニラのスムースライティングに任せる)。
+1. Install Fabric Loader.
+2. Put Fabric API and `minerays-1.0.0.jar` into your `mods` folder.
 
-## 0.3.0
-- 葉の緑の着色を廃止。textureRange 内はテクスチャの透明部分を光が通る。
-- disableVanillaShadows でバニラの面の陰影、スムースライティング、エンティティの影を無効化。
+This is a client-side mod; servers do not need it.
 
-## 0.4.0
-- 設定画面を追加: J キー、または /raylight config
+## Usage
 
-## 0.5.0
-- 松明とランタンの光を温かみのある白に変更
-- エンティティの影を追加(反射には映らない)
+| Input | Action |
+|---|---|
+| `J` | Open settings (also available from the game's Options screen) |
+| `K` | Photo mode; saves to `screenshots` (hold still while it renders) |
+| `/minerays config` | Open settings |
+| `/minerays toggle` | Turn on / off |
+| `/minerays photo` | Photo mode |
+| `/minerays reload` | Reload settings and textures |
+| `/minerays stats` | Show computation status |
 
-## 0.6.0
-- エンティティの影を描画モデルのメッシュで判定し、反射にも映るように
-- 水面の色を水より後に描画
-- 最遠は距離の指定なし(描画距離まで)。近〜中距離は2tick、遠〜最遠は10tickごとに更新
-- バニラの影を消す設定は廃止。計算できた面だけを置き換える
-- 設定ファイルは config/raylight-v3.json
+## Settings
 
-## 0.7.0
-- 面の数の上限を廃止
-- 近い面を常に優先して計算し、できた面はすぐ表示
+You can tune each distance band (near, medium, far, farthest) and the general options in the settings screen.
+Presets (Light / Standard / Quality) are included. Settings are saved to `config/minerays.json`.
 
-## 0.8.0
-- K キー(/raylight photo): 見えている面を全部近距離の品質で計算して撮影
-- 軽量化: 隠れた遠くの面を省く、遠くの日なたの上面は描かない、再計算と読み込みを間引く
+| Band (Standard) | Distance | Face detail | Reflections |
+|---|---|---|---|
+| Near | up to 10 blocks | 16x16 | yes |
+| Medium | up to 20 blocks | 8x8 | yes |
+| Far | up to 32 blocks | 4x4 | no |
+| Farthest | beyond, up to render distance | 1x1 | no |
 
-## 0.9.0
-- 光源の設置・破壊が正しく反映されない不具合を修正
+## Performance tips
+
+Everything is computed on the CPU, so it can be heavy on some machines. Try these in order:
+
+1. Lower the render distance
+2. Choose the "Light" preset
+3. Reduce the near distance and face detail
+4. Reduce the "Texture test" distance
+5. Adjust the number of threads
+
+## Building
+
+Requires JDK 25 and Gradle 9.6 or later.
+
+```sh
+gradle build
+```
+
+The jar is written to `build/libs/`.
+
+## Limitations
+
+- Overlays apply mainly to opaque cubes, leaves and water (stairs and plants only cast shadows)
+- Entity wool, armor and held items are not included in shadows or reflections
+- Players appear with the default skin in reflections
+- Not intended for use with shader loaders such as Iris

@@ -45,6 +45,8 @@ final class ConfigScreen extends Screen {
             slider("影の濃さ", 0, 1, 0.05, cfg.shadowStrength, v -> cfg.shadowStrength = v, ConfigScreen::percent);
             slider("光の色の濃さ", 0, 1, 0.05, cfg.lightStrength, v -> cfg.lightStrength = v, ConfigScreen::percent);
             slider("反射の強さ", 0, 2, 0.1, cfg.reflectStrength, v -> cfg.reflectStrength = v, ConfigScreen::percent);
+            slider("色ガラスの濃さ", 0.5, 2, 0.1, cfg.glassStrength, v -> cfg.glassStrength = v, ConfigScreen::percent);
+            toggle("アップスケーリング", cfg.upscaling, () -> cfg.upscaling = !cfg.upscaling);
             toggle("エンティティの影", cfg.entityShadows, () -> cfg.entityShadows = !cfg.entityShadows);
             slider("エンティティ影の距離", 8, 48, 4, cfg.entityShadowRange,
                     v -> cfg.entityShadowRange = v, v -> (int) v + " ブロック");

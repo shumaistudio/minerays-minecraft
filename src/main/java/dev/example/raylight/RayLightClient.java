@@ -235,6 +235,7 @@ public final class RayLightClient implements ClientModInitializer {
         materials.clear();
         tracer.clear();
         tracer.textureRange = cfg.textureRange;
+        tracer.glassStrength = cfg.glassStrength;
         shader = new FaceShader(cfg, materials, tracer);
         int threads = cfg.threads > 0 ? cfg.threads : Math.max(1, Runtime.getRuntime().availableProcessors() / 2 - 2);
         pool = Executors.newFixedThreadPool(threads, r -> {
@@ -445,7 +446,7 @@ public final class RayLightClient implements ClientModInitializer {
         boolean water = isWater(s);
         double height = water ? s.getFluidState().getOwnHeight() : 1;
         long full = w.stamp(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4) * 1_000_000 + (far ? w.timeStep >> 5 : w.timeStep);
-        Mesh m = mesh(merge(shader.shade(w, pos, s, k.face(), lod, eye, water), lod.res), k.face(), height);
+        Mesh m = mesh(merge(shader.shade(w, pos, s, k.face(), lod, eye, water, target == faces), lod.res), k.face(), height);
         boolean reflective = water ? lod.reflections : lod.reflections
                 && (FaceShader.isReflective(Materials.name(s)) || materials.get(s, k.face()).spec != null);
         List<Base> base = water ? List.of() : base(w, pos, s, k.face());

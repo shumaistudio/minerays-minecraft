@@ -21,6 +21,8 @@ public final class Config {
     };
     double budgetMs = 2.0;       // 1tickでワールドを写す時間
     int threads = 0;             // 計算スレッド数。0=自動
+    double glassStrength = 1.0;    // 色ガラスの色の濃さ
+    boolean upscaling = false;   // 半分の細かさで計算して滑らかに拡大
     double textureRange = 16;               // テクスチャの透明部分を通す距離
     boolean entityShadows = true;
     double entityShadowRange = 24;

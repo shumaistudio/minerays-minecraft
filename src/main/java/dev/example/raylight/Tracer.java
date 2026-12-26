@@ -35,7 +35,8 @@ final class Tracer {
     private void applyFilter(World level, BlockPos pos, BlockState s, float[] f) {
         if (isTranslucent(s)) {
             float[] c = glassColors.computeIfAbsent(s, k -> average(level, pos, s));
-            for (int i = 0; i < 3; i++) f[i] *= 1 - c[3] + c[3] * c[i];
+            float k = Materials.name(s).contains("stained") ? (float) Math.min(1, c[3] * 1.8 * glassStrength) : c[3];
+            for (int i = 0; i < 3; i++) f[i] *= 1 - k + k * c[i];
         }
     }
 
@@ -54,6 +55,7 @@ final class Tracer {
     }
 
     volatile double textureRange = 16;
+    volatile double glassStrength = 1;
 
     /** テクスチャの不透明なピクセルに当たればHit。半透明は filter に色を乗せて通す。 */
     private Hit textured(World level, BlockPos pos, BlockState s, java.util.List<Materials.Plane> planes,
@@ -85,7 +87,8 @@ final class Tracer {
             if (alpha < 0.1f) continue; // 透明なピクセルは通す
             if (alpha < 0.9f) { // 色ガラスなど
                 if (filter != null) {
-                    float k = alpha * 0.6f;
+                    float k = Materials.name(s).contains("stained")
+                            ? (float) Math.min(1, alpha * 1.3 * glassStrength) : alpha * 0.6f;
                     for (int i = 0; i < 3; i++) filter[i] *= 1 - k + k * ((c >> (16 - 8 * i)) & 255) / 255f;
                 }
                 continue;

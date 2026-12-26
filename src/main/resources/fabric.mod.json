@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "raylight",
-  "version": "0.9.0",
-  "name": "RayLight",
+  "id": "minerays",
+  "version": "1.0.0",
+  "name": "MineRays",
+  "icon": "assets/minerays/icon.png",
   "description": "CPU ray traced per-texel lighting overlay (not a shader pack).",
   "environment": "client",
-  "entrypoints": { "client": ["dev.example.raylight.RayLightClient"] },
+  "entrypoints": { "client": ["dev.example.minerays.MineRaysClient"] },
   "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
 }

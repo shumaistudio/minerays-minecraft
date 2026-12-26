@@ -28,7 +28,40 @@ final class FaceShader {
 
     static Vec3 normal(Direction f) { return new Vec3(f.getStepX(), f.getStepY(), f.getStepZ()); }
 
-    int[] shade(World level, BlockPos pos, BlockState state, Direction face, Config.Lod lod, Vec3 eye, boolean water) {
+    /** アップスケーリング時は一段階粗くレイトレして、元の細かさに拡大する。 */
+    int[] shade(World level, BlockPos pos, BlockState state, Direction face, Config.Lod lod, Vec3 eye,
+                boolean water, boolean allowUpscale) {
+        // 1x1と2x2はそのまま。葉などの穴があるブロックは、輪郭がにじまないようにそのまま
+        if (!allowUpscale || !cfg.upscaling || lod.res < 4 || !(water || state.isSolidRender()))
+            return trace(level, pos, state, face, lod, eye, water);
+        var half = new Config.Lod(lod.maxDistance, lod.res / 2, lod.sunSamples, lod.maxLights, lod.aoRays, lod.reflections);
+        return upscale(trace(level, pos, state, face, half, eye, water), half.res);
+    }
+
+    /** 2倍に拡大(バイリニア補間)。透明度を掛けた色で混ぜる。 */
+    private static int[] upscale(int[] src, int n) {
+        int size = n * 2;
+        int[] out = new int[size * size];
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) {
+            float sx = Math.clamp((x + 0.5f) / 2 - 0.5f, 0, n - 1), sy = Math.clamp((y + 0.5f) / 2 - 0.5f, 0, n - 1);
+            int x0 = (int) sx, y0 = (int) sy, x1 = Math.min(x0 + 1, n - 1), y1 = Math.min(y0 + 1, n - 1);
+            float fx = sx - x0, fy = sy - y0;
+            int[] c = {src[y0 * n + x0], src[y0 * n + x1], src[y1 * n + x0], src[y1 * n + x1]};
+            float[] w = {(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy};
+            float[] sum = {0, 0, 0, 0};
+            for (int i = 0; i < 4; i++) {
+                float a = (c[i] >>> 24) / 255f * w[i];
+                sum[0] += (c[i] >> 16 & 255) / 255f * a;
+                sum[1] += (c[i] >> 8 & 255) / 255f * a;
+                sum[2] += (c[i] & 255) / 255f * a;
+                sum[3] += a;
+            }
+            out[y * size + x] = pack(sum);
+        }
+        return out;
+    }
+
+    private int[] trace(World level, BlockPos pos, BlockState state, Direction face, Config.Lod lod, Vec3 eye, boolean water) {
         int res = lod.res;
         int[] out = new int[res * res];
         var tex = materials.get(state, face);
@@ -154,7 +187,8 @@ final class FaceShader {
                 if (direct > 0) { // 色ガラス越しの太陽光
                     float colored = direct - Math.min(sunLight[0], Math.min(sunLight[1], sunLight[2]));
                     if (colored > 0.05f)
-                        blend(over, sunLight[0] / direct, sunLight[1] / direct, sunLight[2] / direct, colored * 0.5f * keyPower);
+                        blend(over, sunLight[0] / direct, sunLight[1] / direct, sunLight[2] / direct,
+                                (float) Math.min(0.85, colored * 0.8 * keyPower * cfg.glassStrength));
                 }
                 if (block > 0.02f)
                     blend(over, lr / block, lg / block, lb / block, (float) (Math.min(1, block) * cfg.lightStrength
